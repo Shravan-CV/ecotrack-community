@@ -2,13 +2,14 @@
 -- Run once in Supabase Dashboard > SQL Editor after opening the EcoTrack project.
 -- Existing unused invitations are preserved and made non-expiring. Their old raw code
 -- cannot be reconstructed because the previous version stored only SHA-256 hashes.
+-- Still-valid unused legacy invitations become permanent; already-expired ones stay expired.
 -- Delete any old code you no longer have, then generate a replacement in the Owner dashboard.
 
 begin;
 
 alter table public.owner_invites add column if not exists code text;
 alter table public.owner_invites alter column expires_at drop not null;
-update public.owner_invites set expires_at = null where used_at is null;
+update public.owner_invites set expires_at = null where used_at is null and expires_at > now();
 
 create unique index if not exists owner_invites_code_unique_idx
   on public.owner_invites(code) where code is not null;
@@ -57,7 +58,7 @@ drop policy if exists "owner invites owner read" on public.owner_invites;
 create policy "owner invites owner read" on public.owner_invites
   for select to authenticated using (public.is_ecotrack_owner());
 
-revoke insert,update,delete on public.owner_invites from anon,authenticated;
+revoke all on table public.owner_invites from anon,authenticated;
 grant select on public.owner_invites to authenticated;
 
 revoke all on function public.create_owner_invite() from public,anon;
