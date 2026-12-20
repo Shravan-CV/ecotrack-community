@@ -3,24 +3,25 @@ name: Build EcoTrack Android APK
 on:
   push:
     paths:
+      - "android-app/**"
+      - "icon-512.png"
       - ".github/workflows/build-android-apk.yml"
-      - "android/twa-manifest.json"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-android:
-    name: Build signed EcoTrack APK
+  build-apk:
+    name: Compile EcoTrack APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     steps:
       - name: Check out EcoTrack
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -29,53 +30,34 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Accept Android SDK licences and install build tools
-        shell: bash
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Install Android platform
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: Install Bubblewrap
-        run: npm install --global @bubblewrap/cli
-
-      - name: Prepare signing key and Bubblewrap configuration
-        shell: bash
+      - name: Install EcoTrack app icon
         run: |
-          set -euo pipefail
-          mkdir -p "$HOME/.bubblewrap" android
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
+          mkdir -p android-app/app/src/main/res/drawable-nodpi
+          cp icon-512.png android-app/app/src/main/res/drawable-nodpi/ic_launcher.png
 
-          STORE_PASSWORD="$(openssl rand -hex 24)"
-          echo "::add-mask::$STORE_PASSWORD"
-          echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "BUBBLEWRAP_KEY_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build debug APK
+        working-directory: android-app
+        run: gradle --no-daemon --stacktrace assembleDebug
 
-          keytool -genkeypair -v \
-            -keystore android/android.keystore \
-            -alias android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" \
-            -dname "CN=EcoTrack, OU=Mobile, O=EcoTrack Community, L=Puttur, ST=Karnataka, C=IN"
-
-      - name: Generate Android Trusted Web Activity project
-        working-directory: android
-        run: bubblewrap update --skipVersionUpgrade --manifest=twa-manifest.json --directory=.
-
-      - name: Build and sign APK
-        working-directory: android
-        run: bubblewrap build --manifest=twa-manifest.json --directory=.
-
-      - name: Verify APK was produced
-        shell: bash
+      - name: Verify APK
         run: |
-          test -s android/app-release-signed.apk
-          ls -lh android/app-release-signed.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app-release-signed.apk
+          test -s android-app/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android-app/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload EcoTrack APK
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: EcoTrack-Android-APK
-          path: android/app-release-signed.apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
