@@ -1,0 +1,42 @@
+{
+  "packageId": "com.shravancv.ecotrack",
+  "host": "shravan-cv.github.io",
+  "name": "EcoTrack — Community Environmental Action",
+  "launcherName": "EcoTrack",
+  "display": "standalone",
+  "displayOverride": [],
+  "themeColor": "#123d32",
+  "themeColorDark": "#123d32",
+  "navigationColor": "#123d32",
+  "navigationColorDark": "#123d32",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "backgroundColor": "#f5f8f5",
+  "enableNotifications": false,
+  "startUrl": "/ecotrack-community/",
+  "iconUrl": "https://shravan-cv.github.io/ecotrack-community/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "shortcuts": [],
+  "generatorApp": "Bubblewrap",
+  "webManifestUrl": "https://shravan-cv.github.io/ecotrack-community/manifest.webmanifest",
+  "fallbackType": "webview",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://shravan-cv.github.io/ecotrack-community/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}
