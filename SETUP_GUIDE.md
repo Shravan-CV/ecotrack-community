@@ -10,7 +10,7 @@ The source package is built, but it is **not connected to your Supabase project*
 
 1. Open <https://supabase.com/> and create a new project. Save the project password securely.
 2. In the Supabase project, open **SQL Editor**.
-3. Open `supabase_setup.sql` from this package, copy all its contents and run it.
+3. **For a new EcoTrack database only:** open `supabase_setup.sql`, copy all its contents and run it. **For your existing EcoTrack project:** run `owner_invites_permanent_migration.sql` instead. Do not rerun the complete setup file just to update invitations.
 4. Open **Project Settings → API** (or the API keys page). Copy the **Project URL** and the **publishable/anon public key**.
 5. Open `config.js` in a text editor. Replace `https://YOUR-PROJECT-REF.supabase.co` and `YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY` with your real values. Do not add a service-role or secret key.
 6. In Supabase **Authentication → URL Configuration**, set the production website URL as the Site URL. Add your deployed HTTPS domain to Redirect URLs.
