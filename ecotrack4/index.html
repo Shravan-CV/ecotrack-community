@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123d32"><meta name="description" content="EcoTrack — community environmental action and pollution hotspot reporting.">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css"><title>EcoTrack — Community Environmental Action</title>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <main id="auth-view" class="auth-shell">
+    <section class="auth-brand"><div class="brand-lockup"><img src="assets/icon.svg" alt="EcoTrack logo"><span>EcoTrack</span></div><div class="auth-hero"><span class="eyebrow">COMMUNITY ENVIRONMENTAL ACTION</span><h1>Cleaner places begin with <em>one report.</em></h1><p>Report pollution. Locate hotspots. Bring communities and local authorities together.</p><div class="auth-points"><span>● Community-powered reporting</span><span>● Location-based monitoring</span><span>● Organised cleanup action</span></div></div><div class="auth-foot">A community environmental platform</div></section>
+    <section class="auth-panel"><div class="auth-card">
+      <div class="auth-tabs"><button id="show-register" class="auth-tab active" type="button">Create account</button><button id="show-login" class="auth-tab" type="button">Sign in</button></div>
+      <div id="register-panel"><span class="eyebrow">GET STARTED</span><h2>Create your account</h2><p class="muted">Join the community and help identify pollution hotspots.</p>
+        <form id="register-form">
+          <label>Full name<input id="reg-name" autocomplete="name" required minlength="2" placeholder="Your full name"></label>
+          <label>Email address<input id="reg-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <label>Password<input id="reg-password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"></label>
+          <label>Account type<select id="reg-role"><option value="people">People — community member</option><option value="owner">Owner — authorised administrator</option></select></label>
+          <label id="invite-wrap" class="hidden">Owner invitation code<input id="reg-invite" autocomplete="off" placeholder="Enter your single-use invitation code"></label>
+          <button class="primary-btn full" id="register-submit" type="submit">Create account <span>→</span></button>
+        </form><p class="fine-print">By registering, you agree to use EcoTrack responsibly. Owner access is restricted and requires an authorised invitation.</p>
+      </div>
+      <div id="login-panel" class="hidden"><span class="eyebrow">WELCOME BACK</span><h2>Sign in to EcoTrack</h2><p class="muted">Use the email and password associated with your account.</p>
+        <form id="login-form"><label>Email address<input id="login-email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input id="login-password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label id="login-invite-wrap" class="hidden">Owner invitation code (if upgrading to Owner)<input id="login-invite" autocomplete="off" placeholder="Single-use invitation code"></label><button class="primary-btn full" type="submit">Sign in <span>→</span></button></form>
+        <button id="forgot-password" class="text-btn" type="button">Forgot password?</button>
+      </div>
+      <div id="auth-config" class="config-note"><strong>Setup required</strong><span>Connect your Supabase project to activate secure registration and login. See the setup guide included with this app.</span></div>
+    </div></section>
+  </main>
+
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar"><div class="side-brand"><img src="assets/icon.svg" alt=""><span>EcoTrack</span></div><div class="profile-mini"><div class="avatar" id="avatar-initial">E</div><div><strong id="side-name">Member</strong><small id="side-role">People account</small></div></div>
+      <nav id="main-nav"><button class="nav-item active" data-page="overview"><span>◫</span> Overview</button><button class="nav-item" data-page="reports"><span>▤</span> Pollution reports</button><button class="nav-item" data-page="map"><span>⌖</span> Hotspot map</button><button class="nav-item" data-page="authorities"><span>♧</span> Local authorities</button><button class="nav-item owner-only hidden" data-page="users"><span>♙</span> User management</button><button class="nav-item owner-only hidden" data-page="invites"><span>✳</span> Owner invitations</button><button class="nav-item" data-page="awareness"><span>✦</span> Prevention guide</button></nav>
+      <div class="side-bottom"><button class="nav-item" data-page="settings"><span>⚙</span> Settings</button><button class="nav-item" id="sign-out"><span>↪</span> Sign out</button><small>EcoTrack Community Platform</small></div>
+    </aside>
+    <main class="main-area"><header class="topbar"><button id="mobile-menu" class="icon-btn" aria-label="Open menu">☰</button><div><span class="eyebrow" id="page-kicker">COMMUNITY OVERVIEW</span><h1 id="page-title">Overview</h1></div><div class="top-actions"><span class="live-pill"><i></i> Connected workspace</span><div class="avatar small-avatar" id="top-avatar">E</div></div></header>
+      <section id="page-content" class="page-content"></section>
+      <footer class="app-footer">EcoTrack · Community environmental action <span>Report responsibly. Verify before acting.</span></footer>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="config.js"></script><script src="app.js"></script>
+</body></html>
