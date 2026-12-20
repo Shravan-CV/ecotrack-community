@@ -22,7 +22,7 @@ The source package is built, but it is **not connected to your Supabase project*
 2. Verify your email and sign in once. This creates your profile row.
 3. Return to Supabase → SQL Editor. At the bottom of `supabase_setup.sql`, copy the one-time bootstrap `UPDATE` statement, replace `YOUR-OWNER-EMAIL@example.com` with your exact account email, remove the comment markers and run it once.
 4. Sign out and sign in again. Your account should now show the Owner dashboard.
-5. Open **Owner invitations** and generate a single-use code. Share it privately with the next authorised Owner. Codes expire after 72 hours by default and are stored only as hashes.
+5. Open **Owner invitations** and generate a permanent single-use code. It remains valid until it is redeemed once or an Owner deletes it; it has no automatic expiry. The code remains visible in the Owner dashboard and can be copied again.
 
 Do not make every user an Owner. Never share your Supabase secret/service-role key.
 
@@ -38,7 +38,7 @@ Do not make every user an Owner. Never share your Supabase secret/service-role k
 ## D. Role and feature behaviour
 
 - New registrations are always created as People in the database. A browser cannot grant itself Owner privileges.
-- Owner registration requires a single-use invitation code. If email verification prevents an immediate session, sign in after verification and enter the code in the optional Owner invitation field on the login screen.
+- Owner registration requires a single-use invitation code. It remains active indefinitely until redeemed once or manually deleted by an Owner. If email verification prevents an immediate session, sign in after verification and enter the code in the Owner invitation field on the login screen.
 - People can submit, view community reports, edit their own reports and delete their own reports. They cannot change cleanup status or manage authority contacts.
 - Owners can manage all reports, update cleanup status, add authority contacts, generate invitations and revoke another Owner's role. The database enforces these permissions with Row Level Security and server-side functions.
 - Report photographs are stored in a public-read storage bucket. Do not upload personal, confidential or sensitive images.
@@ -69,7 +69,7 @@ Do not make every user an Owner. Never share your Supabase secret/service-role k
 - **Registration/login says setup required:** `config.js` still contains placeholders or has an incorrect URL/key.
 - **Email confirmation link fails:** add the exact HTTPS domain and redirect path to Supabase Authentication URL Configuration.
 - **Profile not found after registration:** confirm that the SQL trigger `on_auth_user_created_ecotrack` exists and that the SQL setup completed without errors.
-- **Owner code rejected:** confirm the code has not expired or been used and that you are signed in with the account intended to become Owner.
+- **Owner code rejected:** confirm the code has not already been used or deleted and that you are signed in with the account intended to become Owner.
 - **Map is blank:** check internet access and allow the browser to load Leaflet and OpenStreetMap tiles.
 - **GPS fails:** use HTTPS, allow location permission and enable device location services.
 
