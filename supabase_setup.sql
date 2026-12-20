@@ -46,12 +46,20 @@ create table if not exists public.authorities (
 create table if not exists public.owner_invites (
   id uuid primary key default gen_random_uuid(),
   code_hash text not null unique,
+  code text,
   created_by uuid not null references public.profiles(id),
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null,
+  expires_at timestamptz,
   used_at timestamptz,
   used_by uuid references public.profiles(id)
 );
+
+-- Upgrade installations made with the previous 72-hour invitation design.
+alter table public.owner_invites add column if not exists code text;
+alter table public.owner_invites alter column expires_at drop not null;
+update public.owner_invites set expires_at = null where used_at is null;
+create unique index if not exists owner_invites_code_unique_idx
+  on public.owner_invites(code) where code is not null;
 
 create index if not exists reports_created_at_idx on public.reports(created_at desc);
 create index if not exists reports_location_idx on public.reports(latitude,longitude);
@@ -92,22 +100,24 @@ drop trigger if exists reports_guard_update on public.reports;
 create trigger reports_guard_update before update on public.reports
 for each row execute function public.guard_report_update();
 
--- Generate a cryptographically random, single-use invitation. The raw code is returned once;
--- only its SHA-256 hash is stored in the database.
-create or replace function public.create_owner_invite(p_valid_hours integer default 72)
+-- Generate a cryptographically random, single-use invitation.
+-- Codes have no expiry. The raw code is stored only for authorised Owner retrieval;
+-- code_hash is still used for verification during redemption.
+drop function if exists public.create_owner_invite(integer);
+create or replace function public.create_owner_invite()
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_code text; v_hash text; v_hours integer;
+declare v_code text; v_hash text;
 begin
   if not public.is_ecotrack_owner() then raise exception 'Owner access required'; end if;
-  v_hours := greatest(1,least(coalesce(p_valid_hours,72),720));
-  v_code := upper(encode(extensions.gen_random_bytes(18),'hex'));
+  v_code := 'ET-' || upper(encode(extensions.gen_random_bytes(18),'hex'));
   v_hash := encode(extensions.digest(v_code,'sha256'),'hex');
-  insert into public.owner_invites(code_hash,created_by,expires_at)
-  values(v_hash,(select auth.uid()),now()+make_interval(hours=>v_hours));
+  insert into public.owner_invites(code_hash,code,created_by,expires_at)
+  values(v_hash,v_code,(select auth.uid()),null);
   return v_code;
 end; $$;
 
--- Redeem a valid invitation after the user has authenticated and verified email.
+-- Redeem an invitation after the user has authenticated and verified email.
+-- Each invitation can be redeemed once; it remains active indefinitely until used or deleted.
 create or replace function public.redeem_owner_invite(p_code text)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_hash text; v_invite uuid;
@@ -116,12 +126,23 @@ begin
   if p_code is null or length(trim(p_code)) < 20 then raise exception 'Invalid invitation code'; end if;
   v_hash := encode(extensions.digest(upper(trim(p_code)),'sha256'),'hex');
   select id into v_invite from public.owner_invites
-   where code_hash=v_hash and used_at is null and expires_at>now()
+   where code_hash=v_hash and used_at is null
+     and (expires_at is null or expires_at>now())
    for update;
-  if v_invite is null then raise exception 'Invitation code is invalid, expired or already used'; end if;
+  if v_invite is null then raise exception 'Invitation code is invalid, deleted, expired or already used'; end if;
   update public.owner_invites set used_at=now(),used_by=(select auth.uid()) where id=v_invite;
   update public.profiles set role='owner' where id=(select auth.uid());
   return true;
+end; $$;
+
+-- Only an authenticated Owner can delete an invitation. Deleting the row immediately
+-- invalidates its code because redemption can no longer find its hash.
+create or replace function public.delete_owner_invite(p_invite_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_ecotrack_owner() then raise exception 'Owner access required'; end if;
+  delete from public.owner_invites where id=p_invite_id;
+  return found;
 end; $$;
 
 create or replace function public.revoke_owner_role(p_user_id uuid)
@@ -190,15 +211,21 @@ drop policy if exists "report photos delete own folder or owner" on storage.obje
 create policy "report photos delete own folder or owner" on storage.objects for delete to authenticated
 using (bucket_id='report-photos' and ((storage.foldername(name))[1]=(select auth.uid())::text or public.is_ecotrack_owner()));
 
--- Function permissions: only signed-in users may redeem; owner-only functions check role internally.
-revoke all on function public.create_owner_invite(integer) from public,anon;
-grant execute on function public.create_owner_invite(integer) to authenticated;
+-- Function permissions: invitation mutations are available only through secured RPC functions.
+revoke all on function public.create_owner_invite() from public,anon;
+grant execute on function public.create_owner_invite() to authenticated;
 revoke all on function public.redeem_owner_invite(text) from public,anon;
 grant execute on function public.redeem_owner_invite(text) to authenticated;
+revoke all on function public.delete_owner_invite(uuid) from public,anon;
+grant execute on function public.delete_owner_invite(uuid) to authenticated;
 revoke all on function public.revoke_owner_role(uuid) from public,anon;
 grant execute on function public.revoke_owner_role(uuid) to authenticated;
 revoke all on function public.is_ecotrack_owner() from public,anon;
 grant execute on function public.is_ecotrack_owner() to authenticated;
+
+-- Prevent direct client-side edits; Owners must use the permission-checking RPCs.
+revoke insert,update,delete on public.owner_invites from anon,authenticated;
+grant select on public.owner_invites to authenticated;
 
 grant select on public.profiles,public.reports,public.authorities,public.owner_invites to authenticated;
 grant select on public.authorities to anon;
