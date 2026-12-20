@@ -1,0 +1,81 @@
+name: Build EcoTrack Android APK
+
+on:
+  push:
+    paths:
+      - ".github/workflows/build-android-apk.yml"
+      - "android/twa-manifest.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build signed EcoTrack APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out EcoTrack
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licences and install build tools
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Bubblewrap
+        run: npm install --global @bubblewrap/cli
+
+      - name: Prepare signing key and Bubblewrap configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.bubblewrap" android
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
+
+          STORE_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$STORE_PASSWORD"
+          echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "BUBBLEWRAP_KEY_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+
+          keytool -genkeypair -v \
+            -keystore android/android.keystore \
+            -alias android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" \
+            -dname "CN=EcoTrack, OU=Mobile, O=EcoTrack Community, L=Puttur, ST=Karnataka, C=IN"
+
+      - name: Generate Android Trusted Web Activity project
+        working-directory: android
+        run: bubblewrap update --skipVersionUpgrade --manifest=twa-manifest.json --directory=.
+
+      - name: Build and sign APK
+        working-directory: android
+        run: bubblewrap build --manifest=twa-manifest.json --directory=.
+
+      - name: Verify APK was produced
+        shell: bash
+        run: |
+          test -s android/app-release-signed.apk
+          ls -lh android/app-release-signed.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app-release-signed.apk
+
+      - name: Upload EcoTrack APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EcoTrack-Android-APK
+          path: android/app-release-signed.apk
+          if-no-files-found: error
+          retention-days: 14
