@@ -2,7 +2,6 @@
 {
   "name": "EcoTrack — Community Environmental Action",
   "short_name": "EcoTrack",
-  "description": "Report pollution, locate hotspots and support community cleanup action.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
