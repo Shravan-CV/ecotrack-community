@@ -57,7 +57,8 @@ create table if not exists public.owner_invites (
 -- Upgrade installations made with the previous 72-hour invitation design.
 alter table public.owner_invites add column if not exists code text;
 alter table public.owner_invites alter column expires_at drop not null;
-update public.owner_invites set expires_at = null where used_at is null;
+-- Make currently valid legacy invitations permanent; do not revive those already expired.
+update public.owner_invites set expires_at = null where used_at is null and expires_at > now();
 create unique index if not exists owner_invites_code_unique_idx
   on public.owner_invites(code) where code is not null;
 
@@ -227,6 +228,7 @@ grant execute on function public.is_ecotrack_owner() to authenticated;
 revoke insert,update,delete on public.owner_invites from anon,authenticated;
 grant select on public.owner_invites to authenticated;
 
+revoke all on table public.owner_invites from anon,authenticated;
 grant select on public.profiles,public.reports,public.authorities,public.owner_invites to authenticated;
 grant select on public.authorities to anon;
 grant insert,update,delete on public.reports to authenticated;
