@@ -52,6 +52,7 @@ begin
   return found;
 end; $$;
 
+alter table public.owner_invites enable row level security;
 drop policy if exists "owner invites owner read" on public.owner_invites;
 create policy "owner invites owner read" on public.owner_invites
   for select to authenticated using (public.is_ecotrack_owner());
