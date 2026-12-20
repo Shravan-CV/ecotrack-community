@@ -52,7 +52,7 @@ jobs:
 
       - name: Install EcoTrack app icon
         run: |
-          mkdir -p android-app/app/src/main/res/drawable-nodpi
+          mkdir -p source/android-app/app/src/main/res/drawable-nodpi
           cp source/icon-512.png source/android-app/app/src/main/res/drawable-nodpi/ic_launcher.png
 
       - name: Build debug APK
