@@ -60,7 +60,7 @@ async function renderInvites(){
     const used=!!i.used_at;
     const code=i.code?'<code class="invite-code" id="invite-code-'+esc(i.id)+'">'+esc(i.code)+'</code>':'<span class="muted">Older code cannot be recovered</span>';
     const actions=i.code&&!used?'<button class="outline-small" data-copy-invite="'+esc(i.id)+'">Copy</button><button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete</button>':
-      !used?'<button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete old code</button>':'<span class="muted">Already redeemed</span>';
+      !used?'<button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete old code</button>':'<button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete record</button>';
     return '<tr><td>'+dateLabel(i.created_at)+'</td><td>'+code+'</td><td>'+(used?'<span class="status cleaned">Used once</span>':'<span class="status pending">Active · no expiry</span>')+'</td><td><div class="table-actions">'+actions+'</div></td></tr>';
   }).join('');
   const activeCount=(data||[]).filter(i=>!i.used_at).length;
