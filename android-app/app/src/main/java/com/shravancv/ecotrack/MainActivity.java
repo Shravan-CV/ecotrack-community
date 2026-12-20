@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
                 try {
                     intent = params.createIntent();
                     startActivityForResult(intent, FILE_CHOOSER_REQUEST);
-                } catch (ActivityNotFoundException | RuntimeException e) {
+                } catch (RuntimeException e) {
                     filePathCallback = null;
                     Toast.makeText(MainActivity.this,
                             "No file picker is available on this device.", Toast.LENGTH_LONG).show();
