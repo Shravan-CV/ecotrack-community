@@ -19,12 +19,12 @@
           <label>Email address<input id="reg-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
           <label>Password<input id="reg-password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters"></label>
           <label>Account type<select id="reg-role"><option value="people">People — community member</option><option value="owner">Owner — authorised administrator</option></select></label>
-          <label id="invite-wrap" class="hidden">Owner invitation code<input id="reg-invite" autocomplete="off" placeholder="Enter your single-use invitation code"></label>
+          <label id="invite-wrap" class="hidden">Owner invitation code<input id="reg-invite" autocomplete="off" placeholder="Enter your permanent single-use code"></label>
           <button class="primary-btn full" id="register-submit" type="submit">Create account <span>→</span></button>
         </form><p class="fine-print">By registering, you agree to use EcoTrack responsibly. Owner access is restricted and requires an authorised invitation.</p>
       </div>
       <div id="login-panel" class="hidden"><span class="eyebrow">WELCOME BACK</span><h2>Sign in to EcoTrack</h2><p class="muted">Use the email and password associated with your account.</p>
-        <form id="login-form"><label>Email address<input id="login-email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input id="login-password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label id="login-invite-wrap" class="hidden">Owner invitation code (if upgrading to Owner)<input id="login-invite" autocomplete="off" placeholder="Single-use invitation code"></label><button class="primary-btn full" type="submit">Sign in <span>→</span></button></form>
+        <form id="login-form"><label>Email address<input id="login-email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Password<input id="login-password" type="password" autocomplete="current-password" required placeholder="Your password"></label><label id="login-invite-wrap" class="hidden">Owner invitation code (if upgrading to Owner)<input id="login-invite" autocomplete="off" placeholder="Permanent single-use invitation code"></label><button class="primary-btn full" type="submit">Sign in <span>→</span></button></form>
         <button id="forgot-password" class="text-btn" type="button">Forgot password?</button>
       </div>
       <div id="auth-config" class="config-note"><strong>Setup required</strong><span>Connect your Supabase project to activate secure registration and login. See the setup guide included with this app.</span></div>
