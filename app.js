@@ -54,16 +54,16 @@ async function copyInviteCode(code){
   }
 }
 async function renderInvites(){
-  const {data,error}=await db.from('owner_invites').select('id,code,created_at,used_at,used_by').order('created_at',{ascending:false});
+  const {data,error}=await db.from('owner_invites').select('id,code,created_at,expires_at,used_at,used_by').order('created_at',{ascending:false});
   if(error)return toast(error.message,'error');
   const rows=(data||[]).map(i=>{
-    const used=!!i.used_at;
+    const used=!!i.used_at;const expired=!used&&!!i.expires_at&&new Date(i.expires_at).getTime()<=Date.now();
     const code=i.code?'<code class="invite-code" id="invite-code-'+esc(i.id)+'">'+esc(i.code)+'</code>':'<span class="muted">Older code cannot be recovered</span>';
-    const actions=i.code&&!used?'<button class="outline-small" data-copy-invite="'+esc(i.id)+'">Copy</button><button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete</button>':
-      !used?'<button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete old code</button>':'<button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete record</button>';
-    return '<tr><td>'+dateLabel(i.created_at)+'</td><td>'+code+'</td><td>'+(used?'<span class="status cleaned">Used once</span>':'<span class="status pending">Active · no expiry</span>')+'</td><td><div class="table-actions">'+actions+'</div></td></tr>';
+    const actions=i.code&&!used&&!expired?'<button class="outline-small" data-copy-invite="'+esc(i.id)+'">Copy</button><button class="danger-small" data-delete-invite="'+esc(i.id)+'">Delete</button>':
+      '<button class="danger-small" data-delete-invite="'+esc(i.id)+'">'+(used?'Delete record':expired?'Delete expired code':'Delete old code')+'</button>';
+    return '<tr><td>'+dateLabel(i.created_at)+'</td><td>'+code+'</td><td>'+(used?'<span class="status cleaned">Used once</span>':expired?'<span class="status pending">Expired before update</span>':'<span class="status pending">Active · no expiry</span>')+'</td><td><div class="table-actions">'+actions+'</div></td></tr>';
   }).join('');
-  const activeCount=(data||[]).filter(i=>!i.used_at).length;
+  const activeCount=(data||[]).filter(i=>!i.used_at&&(!i.expires_at||new Date(i.expires_at).getTime()>Date.now())).length;
   $('page-content').innerHTML='<div class="toolbar"><div><h2>Owner invitation codes</h2><p class="muted">Codes remain valid until redeemed once or deleted by an Owner. They do not expire automatically.</p></div><button class="solid-small" id="make-invite">＋ Generate permanent code</button></div><div class="panel invite-panel"><div class="panel-head"><h3>Invitation management</h3><small>'+activeCount+' active</small></div><p class="muted">Keep each code private. Copy it any time while it remains active. Deleting a code immediately prevents anyone from redeeming it.</p><div class="table-wrap"><table class="data-table invite-table"><thead><tr><th>Created</th><th>Invitation code</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4"><div class="empty-state">No invitations yet. Generate a permanent code to invite another Owner.</div></td></tr>')+'</tbody></table></div></div>';
   $('make-invite').onclick=async()=>{
     const btn=$('make-invite');btn.disabled=true;btn.textContent='Generating…';
