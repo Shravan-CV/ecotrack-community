@@ -78,6 +78,17 @@ begin
        or new.resolved_at is distinct from old.resolved_at then
       raise exception 'Only an Owner can verify, assign or resolve a report';
     end if;
+    if new.title is distinct from old.title
+       or new.category is distinct from old.category
+       or new.severity is distinct from old.severity
+       or new.location_text is distinct from old.location_text
+       or new.latitude is distinct from old.latitude
+       or new.longitude is distinct from old.longitude
+       or new.description is distinct from old.description
+       or new.photo_url is distinct from old.photo_url then
+      new.review_status := 'pending_review';
+      new.verified_at := null;
+    end if;
   end if;
   new.updated_at = now();
   return new;
@@ -102,6 +113,7 @@ begin
     v_message := case new.review_status
       when 'verified' then 'Report verified by an Owner'
       when 'rejected' then 'Report marked as requiring correction'
+      when 'pending_review' then case when old.review_status='verified' then 'Report details changed; verification is required again' else 'Report is awaiting verification' end
       else 'Report review status updated' end;
   elsif new.assigned_authority_id is distinct from old.assigned_authority_id then
     v_event := 'assignment_changed';
