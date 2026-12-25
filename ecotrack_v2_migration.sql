@@ -10,9 +10,14 @@ alter table public.reports
   add column if not exists after_photo_url text,
   add column if not exists resolution_note text,
   add column if not exists verified_at timestamptz,
-  add column if not exists resolved_at timestamptz;
+  add column if not exists resolved_at timestamptz,
+  add column if not exists observed_at timestamptz;
 
-do $$
+update public.reports set observed_at=created_at where observed_at is null;
+alter table public.reports alter column observed_at set default now();
+alter table public.reports alter column observed_at set not null;
+
+do $
 begin
   if not exists (
     select 1 from pg_constraint
