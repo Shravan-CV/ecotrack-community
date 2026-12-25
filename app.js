@@ -2,9 +2,43 @@
 'use strict';
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cfg=window.ECOTRACK_CONFIG||{}, configured=!!(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_URL.includes('YOUR-PROJECT')&&!cfg.SUPABASE_ANON_KEY.includes('YOUR_SUPABASE'));
-let db=null,user=null,profile=null,reports=[],authorities=[],map=null,allProfiles=[];
+let db=null,user=null,profile=null,reports=[],authorities=[],map=null,allProfiles=[],reportWorkflowReady=false;
 const toast=(msg,type='')=>{const t=$('toast');t.textContent=msg;t.className='toast show '+type;clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.className='toast',4200)};
 const statusLabel=s=>({pending:'Pending',in_progress:'In progress',cleaned:'Cleaned'}[s]||s);
+
+const reviewLabel=s=>({pending_review:'Awaiting verification',verified:'Verified',rejected:'Needs correction'}[s]||'Awaiting verification');
+const workflowMigrationUrl='https://github.com/Shravan-CV/ecotrack-community/blob/main/ecotrack_v2_migration.sql';
+function workflowNotice(){return reportWorkflowReady?'':'<section class="workflow-upgrade-banner"><strong>Advanced tracking setup required</strong><p>Run <code>ecotrack_v2_migration.sql</code> once in Supabase → SQL Editor to enable verification, authority assignment, comments and the report timeline. Existing reports will be preserved.</p><a href="'+workflowMigrationUrl+'" target="_blank" rel="noopener">Open database upgrade SQL ↗</a></section>';}
+async function optimizeEvidenceImage(file){
+  if(!file)return null;
+  if(!file.type||!file.type.startsWith('image/'))throw Error('Choose a valid image file.');
+  if(file.size>15*1024*1024)throw Error('Image must be smaller than 15 MB before optimization.');
+  let bitmap;
+  try{bitmap=await createImageBitmap(file);}catch(e){if(file.size>8*1024*1024)throw Error('This image cannot be optimized by your browser. Choose a smaller image.');return file;}
+  const max=1800,ratio=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
+  canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close?.();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+  if(!blob)throw Error('Could not process this image. Try another photo.');
+  if(blob.size>8*1024*1024)throw Error('Optimized image is still too large. Choose a smaller photograph.');
+  return blob;
+}
+async function uploadEvidence(file){
+  const blob=await optimizeEvidenceImage(file);
+  if(!blob)return null;
+  const path=user.id+'/'+crypto.randomUUID()+'.jpg';
+  const {error}=await db.storage.from('report-photos').upload(path,blob,{upsert:false,contentType:'image/jpeg'});
+  if(error)throw error;
+  return db.storage.from('report-photos').getPublicUrl(path).data.publicUrl;
+}
+function currentReport(id){
+  return reports.find(r=>{const ref=getReportIdentifier(r);return ref&&ref.value===id;})||null;
+}
+
 const dateLabel=s=>s?new Date(s).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
 const isOwner=()=>profile?.role==='owner';
 function authTab(which){$('register-panel').classList.toggle('hidden',which!=='register');$('login-panel').classList.toggle('hidden',which!=='login');$('show-register').classList.toggle('active',which==='register');$('show-login').classList.toggle('active',which==='login');}
@@ -17,7 +51,7 @@ $('register-form').addEventListener('submit',async e=>{e.preventDefault();if(!db
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();if(!db)return toast('Configure Supabase in config.js before signing in.','error');const btn=e.submitter;btn.disabled=true;try{const {data,error}=await db.auth.signInWithPassword({email:$('login-email').value.trim(),password:$('login-password').value});if(error)throw error;if($('login-invite').value.trim()){const {error:re}=await db.rpc('redeem_owner_invite',{p_code:$('login-invite').value.trim()});if(re)throw re;$('login-invite').value='';toast('Owner invitation accepted.');}await enterApp(data.user);}catch(err){toast(err.message||'Sign in failed.','error');}finally{btn.disabled=false;}});
 $('forgot-password').onclick=async()=>{if(!db)return toast('Configure Supabase first.','error');const email=$('login-email').value.trim();if(!email)return toast('Enter your email address first.','error');const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});toast(error?error.message:'Password recovery email requested. Check your inbox.',error?'error':'');};
 async function enterApp(authUser){user=authUser;const {data,error}=await db.from('profiles').select('id,full_name,role,created_at').eq('id',user.id).single();if(error)throw error;profile=data;$('auth-view').classList.add('hidden');$('app-view').classList.remove('hidden');$('side-name').textContent=profile.full_name||user.email;$('side-role').textContent=isOwner()?'Authorised Owner':'Community member';$('avatar-initial').textContent=(profile.full_name||user.email||'E').slice(0,1).toUpperCase();$('top-avatar').textContent=$('avatar-initial').textContent;document.querySelectorAll('.owner-only').forEach(el=>el.classList.toggle('hidden',!isOwner()));await refreshData();navigate('overview');}
-async function refreshData(){const [r,a]=await Promise.all([db.from('reports').select('*,profiles(full_name)').order('created_at',{ascending:false}),db.from('authorities').select('*').order('department_name')]);if(r.error)throw r.error;if(a.error)throw a.error;reports=r.data||[];authorities=a.data||[];}
+async function refreshData(){const [r,a,w]=await Promise.all([db.from('reports').select('*,profiles(full_name)').order('created_at',{ascending:false}),db.from('authorities').select('*').order('department_name'),db.from('reports').select('review_status').limit(1)]);if(r.error)throw r.error;if(a.error)throw a.error;reports=r.data||[];authorities=a.data||[];reportWorkflowReady=!w.error;}
 const pages={overview:['COMMUNITY OVERVIEW','Overview'],reports:['POLLUTION MONITORING','Pollution reports'],map:['LOCATION INTELLIGENCE','Hotspot map'],authorities:['LOCAL RESPONSE NETWORK','Local authorities'],users:['PLATFORM ADMINISTRATION','User management'],invites:['ACCESS CONTROL','Owner invitations'],awareness:['PRACTICAL ENVIRONMENTAL ACTION','Remedial measures'],settings:['ACCOUNT PREFERENCES','Settings']};
 function navigate(page){if(!pages[page]||(page==='users'||page==='invites')&&!isOwner())page='overview';document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));$('page-kicker').textContent=pages[page][0];$('page-title').textContent=pages[page][1];$('sidebar').classList.remove('open');$('language-settings-card').classList.toggle('hidden',page!=='settings');({overview:renderOverview,reports:renderReports,map:renderMap,authorities:renderAuthorities,users:renderUsers,invites:renderInvites,awareness:renderAwareness,settings:renderSettings}[page])();}
 document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$('mobile-menu').onclick=()=>$('sidebar').classList.toggle('open');$('sign-out').onclick=async()=>{await db.auth.signOut();location.reload();};
