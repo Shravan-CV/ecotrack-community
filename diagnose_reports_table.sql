@@ -1,7 +1,8 @@
--- EcoTrack: safe report-table diagnosis (read-only).
--- Run this single query in Supabase SQL Editor and share its one-row result.
--- It returns column names/types, key constraints, total row count, and identifier fields only.
--- It does NOT return report titles, locations, descriptions, photographs, or email addresses.
+-- EcoTrack diagnostic: inspect the reports table without changing any data.
+-- Run this once in Supabase Dashboard > SQL Editor > New query.
+-- Returns table columns/types, primary-key constraints, RLS state and policies,
+-- total report count, and up to 5 report identifier values only.
+-- It does NOT return titles, locations, descriptions, photo URLs, or emails.
 
 with column_info as (
   select coalesce(
@@ -28,6 +29,28 @@ constraint_info as (
   from pg_constraint
   where conrelid=to_regclass('public.reports')
 ),
+rls_info as (
+  select jsonb_build_object(
+    'enabled', coalesce(c.relrowsecurity,false),
+    'forced', coalesce(c.relforcerowsecurity,false)
+  ) as data
+  from (select to_regclass('public.reports')::oid as oid) t
+  left join pg_class c on c.oid=t.oid
+),
+policy_info as (
+  select coalesce(
+    jsonb_agg(jsonb_build_object(
+      'name', policyname,
+      'command', cmd,
+      'roles', roles,
+      'using', qual,
+      'with_check', with_check
+    ) order by policyname),
+    '[]'::jsonb
+  ) as data
+  from pg_policies
+  where schemaname='public' and tablename='reports'
+),
 report_count as (
   select count(*) as total from public.reports
 ),
@@ -37,8 +60,7 @@ sample_ids as (
       'id', to_jsonb(r)->'id',
       'report_id', to_jsonb(r)->'report_id',
       'report_uuid', to_jsonb(r)->'report_uuid',
-      'uuid', to_jsonb(r)->'uuid',
-      'user_id', to_jsonb(r)->'user_id'
+      'uuid', to_jsonb(r)->'uuid'
     )),
     '[]'::jsonb
   ) as data
@@ -47,7 +69,9 @@ sample_ids as (
 select jsonb_build_object(
   'columns', column_info.data,
   'constraints', constraint_info.data,
+  'row_security', rls_info.data,
+  'policies', policy_info.data,
   'total_reports', report_count.total,
   'sample_identifiers', sample_ids.data
 ) as diagnostic
-from column_info, constraint_info, report_count, sample_ids;
+from column_info, constraint_info, rls_info, policy_info, report_count, sample_ids;
