@@ -9,7 +9,6 @@
 </head>
 <body>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <div class="gtranslate_wrapper" aria-label="Choose your language"></div>
   <main id="auth-view" class="auth-shell">
     <section class="auth-brand"><div class="brand-lockup"><img src="assets/icon.svg" alt="EcoTrack logo"><span>EcoTrack</span></div><div class="auth-hero"><span class="eyebrow">COMMUNITY ENVIRONMENTAL ACTION</span><h1>Cleaner places begin with <em>one report.</em></h1><p>Report pollution. Locate hotspots. Bring communities and local authorities together.</p><div class="auth-points"><span>● Community-powered reporting</span><span>● Location-based monitoring</span><span>● Organised cleanup action</span></div></div><div class="auth-foot">A community environmental platform</div></section>
     <section class="auth-panel"><div class="auth-card">
@@ -39,13 +38,21 @@
     </aside>
     <main class="main-area"><header class="topbar"><button id="mobile-menu" class="icon-btn" aria-label="Open menu">☰</button><div><span class="eyebrow" id="page-kicker">COMMUNITY OVERVIEW</span><h1 id="page-title">Overview</h1></div><div class="top-actions"><span class="live-pill"><i></i> Connected workspace</span><div class="avatar small-avatar" id="top-avatar">E</div></div></header>
       <section id="page-content" class="page-content"></section>
+      <section id="language-settings-card" class="language-settings-card hidden" aria-labelledby="language-settings-title">
+        <div class="language-settings-copy">
+          <span class="eyebrow">DISPLAY PREFERENCES</span>
+          <h2 id="language-settings-title">Language &amp; Region</h2>
+          <p>Choose the language used to display EcoTrack. Translation is provided automatically and may vary. Your reports and information you submit remain saved as entered.</p>
+        </div>
+        <div class="gtranslate_wrapper" aria-label="Choose your language"></div>
+      </section>
       <footer class="app-footer">EcoTrack · Community environmental action <span>Report responsibly. Verify before acting.</span></footer>
     </main>
   </div>
   <div id="modal-root"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="config.js"></script><script src="remedies.js"></script><script src="app.js?v=13"></script>
+  <script src="config.js"></script><script src="remedies.js"></script><script src="app.js?v=14"></script>
 
   <script>
     window.gtranslateSettings = {
