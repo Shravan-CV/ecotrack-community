@@ -17,7 +17,7 @@ update public.reports set observed_at=created_at where observed_at is null;
 alter table public.reports alter column observed_at set default now();
 alter table public.reports alter column observed_at set not null;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -56,6 +56,28 @@ create table if not exists public.report_comments (
 );
 create index if not exists report_comments_report_time_idx
   on public.report_comments(report_id,created_at asc);
+
+-- Prevent direct client inserts from pre-verifying or pre-resolving reports.
+create or replace function public.guard_report_insert()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_ecotrack_owner() then
+    new.status := 'pending';
+    new.review_status := 'pending_review';
+    new.assigned_authority_id := null;
+    new.after_photo_url := null;
+    new.resolution_note := null;
+    new.verified_at := null;
+    new.resolved_at := null;
+  end if;
+  new.updated_at := now();
+  return new;
+end; $$;
+
+drop trigger if exists reports_guard_insert_v2 on public.reports;
+create trigger reports_guard_insert_v2
+before insert on public.reports
+for each row execute function public.guard_report_insert();
 
 -- Extend the existing report guard: People can edit the descriptive fields
 -- on their own report, but cannot approve, assign, resolve or alter ownership.
