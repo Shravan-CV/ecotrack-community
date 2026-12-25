@@ -55,8 +55,12 @@
 @media(max-width:620px){.remedy-controls{grid-template-columns:1fr}.remedy-topic{padding:12px}.remedy-topic-head{grid-template-columns:1fr;gap:10px}.remedy-topic-head img{height:145px}.remedy-measure-grid{grid-template-columns:1fr}.remedy-measure{min-height:unset}.remedy-count{white-space:normal}.remedy-hero h3{font-size:20px}}
 
 
-/* Global multilingual selector */
-.gtranslate_wrapper{position:fixed;right:18px;bottom:18px;z-index:1200;padding:7px;background:#fff;border:1px solid #dce8df;border-radius:12px;box-shadow:0 8px 26px rgba(20,55,40,.18);max-width:calc(100vw - 36px)}
-.gtranslate_wrapper select,.gtranslate_wrapper .gt_selector{max-width:220px;min-width:150px;border:0;border-radius:8px;background:#f4f8f5;color:#173f32;padding:8px 30px 8px 10px;font:600 12px 'DM Sans',sans-serif;outline:none}
+/* Language selector inside Settings */
+.language-settings-card{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:0 clamp(22px,4vw,58px) 20px;padding:20px 22px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 15px #173c2908}
+.language-settings-copy{max-width:680px}
+.language-settings-copy h2{font:800 17px Manrope;margin:5px 0}
+.language-settings-copy p{font-size:11px;line-height:1.7;color:var(--muted);margin:0}
+.gtranslate_wrapper{flex:0 0 auto;min-width:190px;padding:7px;background:#f5f8f5;border:1px solid #dce8df;border-radius:11px}
+.gtranslate_wrapper select,.gtranslate_wrapper .gt_selector{width:100%;max-width:260px;min-width:170px;border:0;border-radius:8px;background:#fff;color:#173f32;padding:10px 30px 10px 11px;font:600 12px 'DM Sans',sans-serif;outline:none}
 .gtranslate_wrapper select:focus,.gtranslate_wrapper .gt_selector:focus{box-shadow:0 0 0 3px #dff0e5}
-@media(max-width:520px){.gtranslate_wrapper{right:10px;bottom:10px;padding:5px}.gtranslate_wrapper select,.gtranslate_wrapper .gt_selector{max-width:185px;min-width:125px;font-size:11px}}
+@media(max-width:720px){.language-settings-card{margin:0 16px 16px;padding:16px;align-items:flex-start;flex-direction:column;gap:13px}.gtranslate_wrapper{width:100%;min-width:0}.gtranslate_wrapper select,.gtranslate_wrapper .gt_selector{max-width:none;width:100%}}
