@@ -76,3 +76,14 @@ Do not make every user an Owner. Never share your Supabase secret/service-role k
 ## Technology
 
 HTML, CSS and JavaScript; Supabase Auth, PostgreSQL, Row Level Security and Storage; Leaflet + OpenStreetMap; PWA manifest and service worker.
+
+
+## V2 — Enhanced reporter and report management
+
+For an existing EcoTrack installation, open the repository file `ecotrack_v2_migration.sql`, copy the complete contents, and run it once in Supabase → SQL Editor. It adds review status, authority assignment, resolution notes, after-action evidence, observation timestamps, report activity history and report comments. Existing report rows are preserved; old observation times are backfilled from the original creation timestamp.
+
+The updated reporter supports expanded pollution categories, required structured observations, GPS coordinate validation, optional observation date/time, image preview and browser-side image resizing before upload. The tracker supports searching and filtering, detailed report evidence, status/review display, activity history and discussion. Owners can verify or reject reports, assign an authority, update cleanup status, add a resolution note and upload after-action evidence. Reporters can edit and delete their own reports. Database row-level security protects Owner-only fields and restricts discussion/history to the report owner and Owners.
+
+**Upgrade order:** (1) run `ecotrack_v2_migration.sql` in the existing Supabase project; (2) deploy the latest GitHub Pages code; (3) sign out and sign back in; (4) test a People report and Owner verification/assignment. Do not rerun `supabase_setup.sql` on an existing database for this upgrade. The app detects whether the V2 migration is installed and displays a setup notice until the new columns are available.
+
+The workflow migration does not configure an actual municipal integration or send external notifications. An Owner must add and verify authority contact information in the authority directory. Comments are in-app updates, not email or SMS alerts.
