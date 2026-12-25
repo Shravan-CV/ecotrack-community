@@ -1,5 +1,5 @@
-const CACHE='ecotrack-shell-v17';
-const CORE=['./','./index.html','./styles.css','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./assets/icon.svg','./remedies.js','./app.js?v=15'];
+const CACHE='ecotrack-shell-v18';
+const CORE=['./','./index.html','./styles.css','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./assets/icon.svg','./remedies.js','./app.js?v=16'];
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
