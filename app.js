@@ -77,7 +77,7 @@ function getReportIdentifier(record){
 }
 function renderReports(){
   const ownOnly=!isOwner();
-  $('page-content').innerHTML='<div class="toolbar report-toolbar"><div><h2>'+(isOwner()?'Community report management':'My pollution reports')+'</h2><p class="muted">Search, filter and open any report to see evidence and progress.</p></div><div class="toolbar-actions"><button class="solid-small" id="add-report">＋ New report</button><button class="outline-small" id="export-reports">Export CSV</button></div></div>'+workflowNotice()+'<div class="report-filter-grid"><input class="filter-input" id="report-search" placeholder="Search title, location or category…"><select id="report-status-filter" class="filter-input"><option value="">All cleanup statuses</option><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="cleaned">Resolved</option></select><select id="report-review-filter" class="filter-input"><option value="">All verification states</option><option value="pending_review">Awaiting verification</option><option value="verified">Verified</option><option value="rejected">Needs correction</option></select><select id="report-severity-filter" class="filter-input"><option value="">All severity levels</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div><div class="table-wrap"><table class="data-table report-table"><thead><tr><th>Report</th><th>Location</th><th>Submitted by</th><th>Date</th><th>Cleanup</th><th>Review</th><th>Actions</th></tr></thead><tbody id="reports-body"></tbody></table></div>';
+  $('page-content').innerHTML='<div class="toolbar report-toolbar"><div><h2>'+(isOwner()?'Community report management':'My pollution reports')+'</h2><p class="muted">Search, filter and open any report to see evidence and progress.</p></div><div class="toolbar-actions"><button class="solid-small" id="add-report">＋ New report</button><button class="outline-small" id="export-reports">Export CSV</button></div></div>'+workflowNotice()+'<div class="report-filter-grid"><input class="filter-input" id="report-search" placeholder="Search title, location or category…"><select id="report-status-filter" class="filter-input"><option value="">All cleanup statuses</option><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="cleaned">Resolved</option></select><select id="report-review-filter" class="filter-input" '+(reportWorkflowReady?'':'disabled title="Run the database upgrade to enable verification filters"')+'><option value="">All verification states</option><option value="pending_review">Awaiting verification</option><option value="verified">Verified</option><option value="rejected">Needs correction</option></select><select id="report-severity-filter" class="filter-input"><option value="">All severity levels</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div><div class="table-wrap"><table class="data-table report-table"><thead><tr><th>Report</th><th>Location</th><th>Submitted by</th><th>Date</th><th>Cleanup</th><th>Review</th><th>Actions</th></tr></thead><tbody id="reports-body"></tbody></table></div>';
   function draw(){
     const q=$('report-search').value.toLowerCase().trim(),status=$('report-status-filter').value,review=$('report-review-filter').value,severity=$('report-severity-filter').value;
     const list=reports.filter(r=>(!ownOnly||r.user_id===user.id)&&[r.title,r.location_text,r.category,r.description].some(x=>(x||'').toLowerCase().includes(q))&&(!status||r.status===status)&&(!review||r.review_status===review)&&(!severity||r.severity===severity));
@@ -192,10 +192,20 @@ function openReportModal(report=null){
       if(Number.isNaN(observedValue.getTime())||observedValue.getTime()>Date.now()+60000)throw Error('Observation time cannot be in the future.');
       const payload={title:$('f-title').value.trim(),category:$('f-category').value,severity:$('f-severity').value,location_text:$('f-location').value.trim(),latitude:lat,longitude:lng,description:$('f-description').value.trim(),photo_url,observed_at:observedValue.toISOString()};
       if(edit){
-        const {data,error}=await db.from('reports').update(payload).eq(reportRef.column,reportRef.value).select(reportRef.column).maybeSingle();
-        if(error)throw error;if(!data)throw Error('No report was updated. Check report permissions and refresh.');
+        let result=await db.from('reports').update(payload).eq(reportRef.column,reportRef.value).select(reportRef.column).maybeSingle();
+        if(result.error&&/observed_at|schema cache/i.test(result.error.message||'')){
+          delete payload.observed_at;
+          result=await db.from('reports').update(payload).eq(reportRef.column,reportRef.value).select(reportRef.column).maybeSingle();
+        }
+        if(result.error)throw result.error;if(!result.data)throw Error('No report was updated. Check report permissions and refresh.');
       }else{
-        payload.user_id=user.id;const {error}=await db.from('reports').insert(payload);if(error)throw error;
+        payload.user_id=user.id;
+        let result=await db.from('reports').insert(payload);
+        if(result.error&&/observed_at|schema cache/i.test(result.error.message||'')){
+          delete payload.observed_at;
+          result=await db.from('reports').insert(payload);
+        }
+        if(result.error)throw result.error;
       }
       await refreshData();$('modal-root').innerHTML='';toast(edit?'Report updated.':'Report submitted. Track its progress in My pollution reports.');navigate('reports');
     }catch(err){toast(err.message||'Could not save report.','error');}
