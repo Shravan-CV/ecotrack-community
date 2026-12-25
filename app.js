@@ -62,6 +62,8 @@ function renderReports(){
   draw();
 }
 function openReportModal(report=null){
+  // Ignore click events accidentally passed by direct onclick=function bindings.
+  if(typeof Event!=='undefined'&&report instanceof Event)report=null;
   const edit=!!report;
   const reportRef=edit?getReportIdentifier(report):null;
   if(edit&&!reportRef){
