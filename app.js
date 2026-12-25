@@ -24,10 +24,137 @@ document.querySelectorAll('.nav-item[data-page]').forEach(b=>b.onclick=()=>navig
 function statCard(label,value,note,icon){return `<article class="stat-card"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon}</span></div><div class="stat-value">${value}</div><div class="stat-note">${note}</div></article>`;}
 function reportRows(items){if(!items.length)return '<div class="empty-state"><strong>No pollution reports yet</strong>Be the first to submit a report and help identify a hotspot.</div>';return `<div class="report-list">${items.slice(0,6).map(r=>`<div class="report-row"><img class="report-thumb" src="${esc(r.photo_url||'assets/icon.svg')}" alt="Report photo"><div class="report-row-main"><strong>${esc(r.title)}</strong><small>${esc(r.location_text)} · ${dateLabel(r.created_at)}</small></div><span class="status ${esc(r.status)}">${statusLabel(r.status)}</span></div>`).join('')}</div>`;}
 function renderOverview(){const pending=reports.filter(r=>r.status==='pending').length,progress=reports.filter(r=>r.status==='in_progress').length,cleaned=reports.filter(r=>r.status==='cleaned').length; $('page-content').innerHTML=`<div class="welcome-row"><div><span class="eyebrow">GOOD TO HAVE YOU HERE</span><h2>Hello, ${esc((profile.full_name||'Member').split(' ')[0])}.</h2><p>Here is the latest community pollution activity.</p></div><div class="button-row"><button class="solid-small" id="quick-report">＋ Report pollution</button></div></div><div class="stat-grid">${statCard('Total reports',reports.length,'Community submissions','▤')}${statCard('Pending action',pending,'Awaiting response','◷')}${statCard('In progress',progress,'Cleanup underway','↗')}${statCard('Cleaned locations',cleaned,'Marked as completed','✓')}</div><div class="dashboard-grid"><section class="panel"><div class="panel-head"><h3>Recent community reports</h3><button class="text-btn" id="view-all">View all →</button></div>${reportRows(reports)}</section><section class="panel"><div class="panel-head"><h3>Quick actions</h3><small>Take the next step</small></div><div class="quick-actions"><button class="quick-action" id="qa-report"><span class="qa-icon">＋</span><b>Report pollution</b><small>Submit a photo and location</small></button><button class="quick-action" id="qa-map"><span class="qa-icon">⌖</span><b>Explore hotspots</b><small>View reported locations</small></button><button class="quick-action" id="qa-authority"><span class="qa-icon">♧</span><b>Find local authority</b><small>Contact a responsible department</small></button><button class="quick-action" id="qa-guide"><span class="qa-icon">✦</span><b>Prevention guide</b><small>Practical plastic reduction tips</small></button></div></section></div>`;$('quick-report').onclick=openReportModal;$('qa-report').onclick=openReportModal;$('view-all').onclick=()=>navigate('reports');$('qa-map').onclick=()=>navigate('map');$('qa-authority').onclick=()=>navigate('authorities');$('qa-guide').onclick=()=>navigate('awareness');}
-function renderReports(){const ownOnly=!isOwner();$('page-content').innerHTML=`<div class="toolbar"><h2>${isOwner()?'All community reports':'Your submitted reports'}</h2><div class="toolbar-actions"><input class="filter-input" id="report-search" placeholder="Search reports or locations…"><button class="solid-small" id="add-report">＋ New report</button><button class="outline-small" id="export-reports">Export CSV</button></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Report</th><th>Location</th><th>Submitted by</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="reports-body"></tbody></table></div>`;function draw(){const q=$('report-search').value.toLowerCase();const list=reports.filter(r=>(!ownOnly||r.user_id===user.id)&&[r.title,r.location_text,r.category].some(x=>(x||'').toLowerCase().includes(q)));$('reports-body').innerHTML=list.length?list.map(r=>`<tr><td><strong>${esc(r.title)}</strong><div class="muted">${esc(r.category)}</div></td><td>${esc(r.location_text)}</td><td>${esc(r.profiles?.full_name||'Community member')}</td><td>${dateLabel(r.created_at)}</td><td><span class="status ${esc(r.status)}">${statusLabel(r.status)}</span></td><td><div class="table-actions"><button data-edit="${r.id}">Edit</button>${isOwner()?`<button data-status="${r.id}">Status</button>`:''}<button class="delete" data-delete="${r.id}">Delete</button></div></td></tr>`).join(''):'<tr><td colspan="6"><div class="empty-state">No matching reports found.</div></td></tr>';document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openReportModal(reports.find(r=>r.id===b.dataset.edit)));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteReport(b.dataset.delete));document.querySelectorAll('[data-status]').forEach(b=>b.onclick=()=>changeStatus(b.dataset.status));}$('report-search').oninput=draw;$('add-report').onclick=openReportModal;$('export-reports').onclick=exportCSV;draw();}
-function openReportModal(report=null){const edit=!!report;$('modal-root').innerHTML=`<div class="modal-backdrop"><section class="modal"><div class="modal-head"><h2>${edit?'Edit pollution report':'Submit a pollution report'}</h2><button class="close-btn" data-close>×</button></div><form id="report-form" class="modal-form"><div class="field"><label>Report title</label><input id="f-title" required maxlength="120" value="${esc(report?.title||'')}" placeholder="e.g. Plastic waste near stream"></div><div class="field-grid"><div class="field"><label>Pollution category</label><select id="f-category"><option>Plastic waste</option><option>Mixed waste</option><option>Drain blockage</option><option>Illegal dumping</option><option>Other</option></select></div><div class="field"><label>Severity</label><select id="f-severity"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div></div><div class="field"><label>Location / landmark</label><input id="f-location" required maxlength="180" value="${esc(report?.location_text||'')}" placeholder="Area, road, river or landmark"></div><div class="field-grid"><div class="field"><label>Latitude</label><input id="f-lat" type="number" step="any" value="${report?.latitude??''}" placeholder="GPS latitude"></div><div class="field"><label>Longitude</label><input id="f-lng" type="number" step="any" value="${report?.longitude??''}" placeholder="GPS longitude"></div></div><button type="button" class="outline-small" id="get-gps">⌖ Use my current location</button><div class="field"><label>Description</label><textarea id="f-description" maxlength="2000" placeholder="Describe what you observed…">${esc(report?.description||'')}</textarea></div><div class="field"><label>Photograph ${edit?'(optional; choose a new photo to replace)':'(recommended)'}</label><input id="f-photo" type="file" accept="image/*" capture="environment"><span class="form-hint">Upload a clear photograph of the visible pollution. Do not upload private or sensitive images.</span></div>${isOwner()?`<div class="field"><label>Cleanup status</label><select id="f-status"><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="cleaned">Cleaned</option></select></div>`:''}<div class="button-row"><button class="solid-small" type="submit">${edit?'Save changes':'Submit report'}</button><button class="outline-small" type="button" data-close>Cancel</button></div></form></section></div>`;if(report){$('f-category').value=report.category;$('f-severity').value=report.severity;$('f-status')&&($('f-status').value=report.status);}document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('modal-root').innerHTML='');$('get-gps').onclick=()=>{if(!navigator.geolocation)return toast('Location is not supported by this browser.','error');navigator.geolocation.getCurrentPosition(p=>{$('f-lat').value=p.coords.latitude.toFixed(6);$('f-lng').value=p.coords.longitude.toFixed(6);toast('Current location captured.');},e=>toast(e.message||'Could not access location.','error'),{enableHighAccuracy:true,timeout:12000});};$('report-form').onsubmit=async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;try{let photo_url=report?.photo_url||null;const file=$('f-photo').files[0];if(file){if(file.size>8*1024*1024)throw Error('Photo must be smaller than 8 MB.');const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg',path=`${user.id}/${crypto.randomUUID()}.${ext}`;const {error:upErr}=await db.storage.from('report-photos').upload(path,file,{upsert:false,contentType:file.type});if(upErr)throw upErr;const {data:pub}=db.storage.from('report-photos').getPublicUrl(path);photo_url=pub.publicUrl;}const payload={title:$('f-title').value.trim(),category:$('f-category').value,severity:$('f-severity').value,location_text:$('f-location').value.trim(),latitude:$('f-lat').value?Number($('f-lat').value):null,longitude:$('f-lng').value?Number($('f-lng').value):null,description:$('f-description').value.trim(),photo_url};if(isOwner()&&$('f-status'))payload.status=$('f-status').value;if(edit){const {error}=await db.from('reports').update(payload).eq('id',report.id);if(error)throw error;}else{payload.user_id=user.id;const {error}=await db.from('reports').insert(payload);if(error)throw error;}await refreshData();$('modal-root').innerHTML='';toast(edit?'Report updated.':'Pollution report submitted.');navigate('reports');}catch(err){toast(err.message||'Could not save report.','error');}finally{btn.disabled=false;}};}
-async function deleteReport(id){if(!confirm('Delete this pollution report? This cannot be undone.'))return;const {error}=await db.from('reports').delete().eq('id',id);if(error)return toast(error.message,'error');await refreshData();toast('Report deleted.');navigate('reports');}
-async function changeStatus(id){const current=reports.find(r=>r.id===id);const next=prompt('Enter status: pending, in_progress or cleaned',current?.status||'pending');if(!next)return;if(!['pending','in_progress','cleaned'].includes(next))return toast('Invalid status value.','error');const {error}=await db.from('reports').update({status:next}).eq('id',id);if(error)return toast(error.message,'error');await refreshData();toast('Cleanup status updated.');navigate('reports');}
+function getReportIdentifier(record){
+  if(!record||typeof record!=='object')return null;
+  for(const column of ['id','report_id','report_uuid','uuid']){
+    const raw=record[column];
+    if(typeof raw==='string'&&raw.trim()&&raw!=='undefined'&&raw!=='null'){
+      const value=raw.trim();
+      if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)){
+        return {column,value};
+      }
+    }
+  }
+  return null;
+}
+function renderReports(){
+  const ownOnly=!isOwner();
+  $('page-content').innerHTML='<div class="toolbar"><h2>'+(isOwner()?'All community reports':'Your submitted reports')+'</h2><div class="toolbar-actions"><input class="filter-input" id="report-search" placeholder="Search reports or locations…"><button class="solid-small" id="add-report">＋ New report</button><button class="outline-small" id="export-reports">Export CSV</button></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Report</th><th>Location</th><th>Submitted by</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="reports-body"></tbody></table></div>';
+  function draw(){
+    const q=$('report-search').value.toLowerCase();
+    const list=reports.filter(r=>(!ownOnly||r.user_id===user.id)&&[r.title,r.location_text,r.category].some(x=>(x||'').toLowerCase().includes(q)));
+    $('reports-body').innerHTML=list.length?list.map(r=>{
+      const ref=getReportIdentifier(r);
+      const attrs=ref?'data-id="'+esc(ref.value)+'" data-id-column="'+esc(ref.column)+'"':'disabled title="This report has no valid UUID"';
+      return '<tr><td><strong>'+esc(r.title)+'</strong><div class="muted">'+esc(r.category)+'</div></td><td>'+esc(r.location_text)+'</td><td>'+esc(r.profiles?.full_name||'Community member')+'</td><td>'+dateLabel(r.created_at)+'</td><td><span class="status '+esc(r.status)+'">'+statusLabel(r.status)+'</span></td><td><div class="table-actions"><button data-edit '+attrs+'>Edit</button>'+(isOwner()?'<button data-status '+attrs+'>Status</button>':'')+'<button class="delete" data-delete '+attrs+'>Delete</button></div></td></tr>';
+    }).join(''):'<tr><td colspan="6"><div class="empty-state">No matching reports found.</div></td></tr>';
+    document.querySelectorAll('[data-edit]:not([disabled])').forEach(b=>b.onclick=()=>{
+      const record=reports.find(r=>{const ref=getReportIdentifier(r);return ref&&ref.value===b.dataset.id&&ref.column===b.dataset.idColumn;});
+      if(!record)return toast('This report could not be found. Refresh the reports and try again.','error');
+      openReportModal(record);
+    });
+    document.querySelectorAll('[data-delete]:not([disabled])').forEach(b=>b.onclick=()=>deleteReport(b.dataset.id,b.dataset.idColumn));
+    document.querySelectorAll('[data-status]:not([disabled])').forEach(b=>b.onclick=()=>changeStatus(b.dataset.id,b.dataset.idColumn));
+  }
+  $('report-search').oninput=draw;
+  $('add-report').onclick=openReportModal;
+  $('export-reports').onclick=exportCSV;
+  draw();
+}
+function openReportModal(report=null){
+  const edit=!!report;
+  const reportRef=edit?getReportIdentifier(report):null;
+  if(edit&&!reportRef){
+    toast('Cannot edit this report because its database UUID is missing. Refresh the reports and try again.','error');
+    return;
+  }
+  $('modal-root').innerHTML='<div class="modal-backdrop"><section class="modal"><div class="modal-head"><h2>'+(edit?'Edit pollution report':'Submit a pollution report')+'</h2><button class="close-btn" data-close>×</button></div><form id="report-form" class="modal-form"><div class="field"><label>Report title</label><input id="f-title" required maxlength="120" value="'+esc(report?.title||'')+'" placeholder="e.g. Plastic waste near stream"></div><div class="field-grid"><div class="field"><label>Pollution category</label><select id="f-category"><option>Plastic waste</option><option>Mixed waste</option><option>Drain blockage</option><option>Illegal dumping</option><option>Other</option></select></div><div class="field"><label>Severity</label><select id="f-severity"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div></div><div class="field"><label>Location / landmark</label><input id="f-location" required maxlength="180" value="'+esc(report?.location_text||'')+'" placeholder="Area, road, river or landmark"></div><div class="field-grid"><div class="field"><label>Latitude</label><input id="f-lat" type="number" step="any" value="'+(report?.latitude??'')+'" placeholder="GPS latitude"></div><div class="field"><label>Longitude</label><input id="f-lng" type="number" step="any" value="'+(report?.longitude??'')+'" placeholder="GPS longitude"></div></div><button type="button" class="outline-small" id="get-gps">⌖ Use my current location</button><div class="field"><label>Description</label><textarea id="f-description" maxlength="2000" placeholder="Describe what you observed…">'+esc(report?.description||'')+'</textarea></div><div class="field"><label>Photograph '+(edit?'(optional; choose a new photo to replace)':'(recommended)')+'</label><input id="f-photo" type="file" accept="image/*" capture="environment"><span class="form-hint">Upload a clear photograph of the visible pollution. Do not upload private or sensitive images.</span></div>'+(isOwner()?'<div class="field"><label>Cleanup status</label><select id="f-status"><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="cleaned">Cleaned</option></select></div>':'')+'<div class="button-row"><button class="solid-small" type="submit">'+(edit?'Save changes':'Submit report')+'</button><button class="outline-small" type="button" data-close>Cancel</button></div></form></section></div>';
+  if(report){
+    $('f-category').value=report.category||'Plastic waste';
+    $('f-severity').value=report.severity||'low';
+    if($('f-status'))$('f-status').value=report.status||'pending';
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('modal-root').innerHTML='');
+  $('get-gps').onclick=()=>{
+    if(!navigator.geolocation)return toast('Location is not supported by this browser.','error');
+    navigator.geolocation.getCurrentPosition(p=>{
+      $('f-lat').value=p.coords.latitude.toFixed(6);
+      $('f-lng').value=p.coords.longitude.toFixed(6);
+      toast('Current location captured.');
+    },e=>toast(e.message||'Could not access location.','error'),{enableHighAccuracy:true,timeout:12000});
+  };
+  $('report-form').onsubmit=async e=>{
+    e.preventDefault();
+    const btn=e.submitter;
+    btn.disabled=true;
+    try{
+      if(edit&&(!reportRef||!reportRef.value||reportRef.value==='undefined'))throw Error('The report UUID is missing. Refresh reports and reopen this record.');
+      let photo_url=report?.photo_url||null;
+      const file=$('f-photo').files[0];
+      if(file){
+        if(file.size>8*1024*1024)throw Error('Photo must be smaller than 8 MB.');
+        const ext=(file.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'').toLowerCase()||'jpg';
+        const path=user.id+'/'+crypto.randomUUID()+'.'+ext;
+        const {error:upErr}=await db.storage.from('report-photos').upload(path,file,{upsert:false,contentType:file.type});
+        if(upErr)throw upErr;
+        const {data:pub}=db.storage.from('report-photos').getPublicUrl(path);
+        photo_url=pub.publicUrl;
+      }
+      const payload={
+        title:$('f-title').value.trim(),
+        category:$('f-category').value,
+        severity:$('f-severity').value,
+        location_text:$('f-location').value.trim(),
+        latitude:$('f-lat').value?Number($('f-lat').value):null,
+        longitude:$('f-lng').value?Number($('f-lng').value):null,
+        description:$('f-description').value.trim(),
+        photo_url
+      };
+      if(isOwner()&&$('f-status'))payload.status=$('f-status').value;
+      if(edit){
+        const {data:saved,error}=await db.from('reports').update(payload).eq(reportRef.column,reportRef.value).select(reportRef.column).maybeSingle();
+        if(error)throw error;
+        if(!saved)throw Error('No report was updated. Check your access permission, then refresh reports.');
+      }else{
+        payload.user_id=user.id;
+        const {error}=await db.from('reports').insert(payload);
+        if(error)throw error;
+      }
+      await refreshData();
+      $('modal-root').innerHTML='';
+      toast(edit?'Report updated.':'Pollution report submitted.');
+      navigate('reports');
+    }catch(err){
+      toast(err.message||'Could not save report.','error');
+    }finally{
+      btn.disabled=false;
+    }
+  };
+}
+async function deleteReport(id,column='id'){
+  if(!id||id==='undefined'||!column)return toast('This report has no valid UUID and cannot be deleted. Refresh reports and try again.','error');
+  if(!confirm('Delete this pollution report? This cannot be undone.'))return;
+  const {data:deleted,error}=await db.from('reports').delete().eq(column,id).select(column).maybeSingle();
+  if(error)return toast(error.message,'error');
+  if(!deleted)return toast('No report was deleted. Refresh reports and try again.','error');
+  await refreshData();
+  toast('Report deleted.');
+  navigate('reports');
+}
+async function changeStatus(id,column='id'){
+  if(!id||id==='undefined'||!column)return toast('This report has no valid UUID. Refresh reports and try again.','error');
+  const current=reports.find(r=>{const ref=getReportIdentifier(r);return ref&&ref.value===id&&ref.column===column;});
+  if(!current)return toast('This report could not be found. Refresh reports and try again.','error');
+  const next=prompt('Enter status: pending, in_progress or cleaned',current.status||'pending');
+  if(!next)return;
+  if(!['pending','in_progress','cleaned'].includes(next))return toast('Invalid status value.','error');
+  const {data:updated,error}=await db.from('reports').update({status:next}).eq(column,id).select(column).maybeSingle();
+  if(error)return toast(error.message,'error');
+  if(!updated)return toast('No report status was changed. Refresh reports and try again.','error');
+  await refreshData();
+  toast('Cleanup status updated.');
+  navigate('reports');
+}
 function renderMap(){const located=reports.filter(r=>r.latitude!==null&&r.latitude!==undefined&&r.longitude!==null&&r.longitude!==undefined&&Number.isFinite(Number(r.latitude))&&Number.isFinite(Number(r.longitude)));$('page-content').innerHTML=`<div class="welcome-row"><div><span class="eyebrow">GEOGRAPHIC REPORT VIEW</span><h2>Community pollution hotspots</h2><p>Map pins show submitted reports with available GPS coordinates.</p></div><button class="outline-small" id="map-refresh">Refresh reports</button></div><section class="panel"><div class="panel-head"><h3>Reported locations</h3><small>${located.length} mapped reports</small></div><div id="hotspot-map"></div><div class="map-legend"><span><i class="legend-dot" style="background:#d19a39"></i>Pending</span><span><i class="legend-dot" style="background:#507bc2"></i>In progress</span><span><i class="legend-dot" style="background:#3b9862"></i>Cleaned</span></div></section>`;$('map-refresh').onclick=async()=>{await refreshData();renderMap();};if(!window.L)return toast('Map library could not load. Check your internet connection.','error');if(map){map.remove();map=null;}map=L.map('hotspot-map').setView([20.5937,78.9629],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);const bounds=[];located.forEach(r=>{const color={pending:'#d19a39',in_progress:'#507bc2',cleaned:'#3b9862'}[r.status]||'#d19a39';const marker=L.circleMarker([r.latitude,r.longitude],{radius:8,color:'#fff',weight:2,fillColor:color,fillOpacity:.95}).addTo(map);marker.bindPopup(`<strong>${esc(r.title)}</strong><br>${esc(r.location_text)}<br><small>${statusLabel(r.status)} · ${dateLabel(r.created_at)}</small>`);bounds.push([r.latitude,r.longitude]);});if(bounds.length)map.fitBounds(bounds,{padding:[30,30],maxZoom:13});setTimeout(()=>map.invalidateSize(),150);}
 function renderAuthorities(){const list=authorities.map(a=>`<article class="authority-card"><div class="panel-head"><h3>${esc(a.department_name)}</h3><span class="status ${a.verified?'cleaned':'pending'}">${a.verified?'Verified':'Unverified'}</span></div><p>${esc(a.description||'Local authority contact information.')}</p><div class="authority-meta"><span>☎ ${esc(a.phone||'Phone not provided')}</span><span>✉ ${esc(a.email||'Email not provided')}</span><span>⌖ ${esc(a.areas||'Area not specified')}</span><span>Ref: ${esc(a.department_number||'Not provided')}</span></div><div class="authority-actions">${isOwner()?`<button class="outline-small" data-edit-authority="${a.id}">Edit</button><button class="danger-small" data-delete-authority="${a.id}">Delete</button>`:''}${a.phone?`<a href="tel:${esc(a.phone.replace(/[^+\d]/g,''))}">Call department</a>`:''}${a.email?`<a href="mailto:${esc(a.email)}?subject=${encodeURIComponent('Pollution report via EcoTrack')}">Email department</a>`:''}${a.website?`<a href="${esc(a.website)}" target="_blank" rel="noopener">Official website ↗</a>`:''}</div></article>`).join('');$('page-content').innerHTML=`<div class="toolbar"><h2>Municipality & cleaning departments</h2>${isOwner()?'<button class="solid-small" id="add-authority">＋ Add authority</button>':''}</div>${list?`<div class="authority-grid">${list}</div>`:'<div class="panel empty-state"><strong>No authority contacts have been added.</strong>Owners can add verified municipal and cleaning department information here.</div>'}`;if(isOwner()){$('add-authority').onclick=()=>openAuthorityModal();document.querySelectorAll('[data-edit-authority]').forEach(b=>b.onclick=()=>openAuthorityModal(authorities.find(a=>a.id===b.dataset.editAuthority)));document.querySelectorAll('[data-delete-authority]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this authority contact?'))return;const {error}=await db.from('authorities').delete().eq('id',b.dataset.deleteAuthority);if(error)return toast(error.message,'error');await refreshData();toast('Authority contact deleted.');renderAuthorities();});}}
 function openAuthorityModal(authority=null){ const edit=!!authority; $('modal-root').innerHTML=`<div class="modal-backdrop"><section class="modal"><div class="modal-head"><h2>${edit?'Edit local authority':'Add local authority'}</h2><button class="close-btn" data-close>×</button></div><form id="authority-form" class="modal-form"><div class="field"><label>Department / municipality name</label><input id="a-name" required value="${esc(authority?.department_name||'')}"></div><div class="field-grid"><div class="field"><label>Department number</label><input id="a-number" value="${esc(authority?.department_number||'')}"></div><div class="field"><label>Phone number</label><input id="a-phone" type="tel" value="${esc(authority?.phone||'')}"></div></div><div class="field-grid"><div class="field"><label>Official email</label><input id="a-email" type="email" value="${esc(authority?.email||'')}"></div><div class="field"><label>Official website</label><input id="a-website" type="url" placeholder="https://" value="${esc(authority?.website||'')}"></div></div><div class="field"><label>Areas under responsibility</label><input id="a-areas" placeholder="Wards, villages or localities" value="${esc(authority?.areas||'')}"></div><div class="field"><label>Description / instructions</label><textarea id="a-description">${esc(authority?.description||'')}</textarea></div><label><input id="a-verified" type="checkbox" style="width:auto" ${authority?.verified?'checked':''}> Mark as verified (only after checking official source)</label><div class="button-row"><button class="solid-small">${edit?'Save changes':'Save authority'}</button><button type="button" class="outline-small" data-close>Cancel</button></div></form></section></div>`;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('modal-root').innerHTML='');$('authority-form').onsubmit=async e=>{e.preventDefault();const payload={department_name:$('a-name').value.trim(),department_number:$('a-number').value.trim(),phone:$('a-phone').value.trim(),email:$('a-email').value.trim(),website:$('a-website').value.trim(),areas:$('a-areas').value.trim(),description:$('a-description').value.trim(),verified:$('a-verified').checked};const result=edit?await db.from('authorities').update(payload).eq('id',authority.id):await db.from('authorities').insert(payload);if(result.error)return toast(result.error.message,'error');$('modal-root').innerHTML='';await refreshData();toast(edit?'Authority contact updated.':'Authority contact added.');renderAuthorities();};}
