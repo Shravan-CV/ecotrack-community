@@ -1,4 +1,4 @@
-const CACHE='ecotrack-shell-v14';
+const CACHE='ecotrack-shell-v15';
 const CORE=['./','./index.html','./styles.css','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./assets/icon.svg','./remedies.js','./app.js?v=13'];
 
 self.addEventListener('install',event=>event.waitUntil((async()=>{
